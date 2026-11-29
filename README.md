@@ -64,3 +64,11 @@ The template is never modified. Changes go to a shadow file, so it needs about
   `Henis321.dat`) is missing from the app. The original x86_64 app does the
   same. MacKiev's DMG includes the folder, so apps built with `make-dmg.sh`
   have it.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
