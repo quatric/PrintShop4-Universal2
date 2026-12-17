@@ -5,6 +5,7 @@ usage: dmg_layout.py <path/.DS_Store> "<name>=<x>,<y>" ...
 Positions are icon centres in window points, as Finder stores them (Iloc).
 Every other record (window size, background picture, view options) is kept.
 """
+
 import sys
 
 import ds_store.store

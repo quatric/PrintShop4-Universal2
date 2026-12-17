@@ -3,6 +3,7 @@
 Each call site: (start, length, landing pad address or None, [(filter, type_ref)])
 where type_ref is None (catch-all/cleanup) or (address, indirect).
 """
+
 import struct
 
 from macho import read_uleb, read_sleb
@@ -68,7 +69,7 @@ def _eh_frame_lsdas(m, eh):
         cid = struct.unpack_from("<I", d, start)[0]
         if cid == 0:
             j = start + 5
-            aug = d[j:d.index(b"\0", j)].decode()
+            aug = d[j : d.index(b"\0", j)].decode()
             j += len(aug) + 1
             _, j = read_uleb(d, j)
             _, j = read_sleb(d, j)

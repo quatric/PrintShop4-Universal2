@@ -4,6 +4,7 @@ ld splits ObjC metadata (and other data) into atoms and expects every pointer
 to target the start of one, so each rebase target in these sections gets its
 own label _x86a_<k>_<offset>.  Lifter and relinker share this table.
 """
+
 import bisect
 
 # Emitted as real cstring_literals sections (ld's ObjC analysis expects them); one label per string.
@@ -24,6 +25,7 @@ def atom_labels(m, secs):
                 out[k].add(i)
                 e = data.find(b"\0", i)
                 i = len(data) if e < 0 else e + 1
+
     def mark(v):
         k = bisect.bisect_right(starts, v) - 1
         if k in out and v < secs[k].addr + secs[k].size:
@@ -39,6 +41,7 @@ def atom_labels(m, secs):
 def objc_struct_ends(m, secs):
     """End addresses of ObjC metadata structures, so each is a separate atom."""
     import struct
+
     ends = set()
 
     def sect(name):

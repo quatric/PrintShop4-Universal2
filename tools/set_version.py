@@ -6,6 +6,7 @@ Replaces the "4.1 (900)" display strings in Info.plist and the localized
 InfoPlist.strings. CFBundleVersion stays 900: the in-app updater reads it
 with CFStringGetIntValue and compares it against MacKiev's update list.
 """
+
 import glob
 import os
 import plistlib
