@@ -5,26 +5,30 @@
 
 /* Native arm64 register/stack image used for both call directions. */
 typedef struct NC {
-    u64 x[9];   /* x0-x7, x8 (indirect result) */
-    u64 stack;  /* native stack args: caller's sp (entry) or buffer (call) */
-    V v[8];     /* q0-q7 */
+    u64 x[9];  /* x0-x7, x8 (indirect result) */
+    u64 stack; /* native stack args: caller's sp (entry) or buffer (call) */
+    V v[8];    /* q0-q7 */
     u64 stack_size;
     u64 _pad;
 } NC;
 
 /* One scalar piece of a value: byte offset, size, class ('i' int, 'f' float, 'd' double). */
-typedef struct Leaf { u16 off; u8 size; u8 cls; } Leaf;
+typedef struct Leaf {
+    u16 off;
+    u8 size;
+    u8 cls;
+} Leaf;
 
 #define MAX_LEAF 16
 #define MAX_ARGS 96
-#define VAL_MAX 256
+#define VAL_MAX  256
 
 typedef struct TI {
     u32 size, align;
-    char kind;   /* 'v' void, 'i' integer/pointer, 'f', 'd', 's' aggregate, 'D' long double */
-    u8 sgn;      /* signed small integer */
+    char kind; /* 'v' void, 'i' integer/pointer, 'f', 'd', 's' aggregate, 'D' long double */
+    u8 sgn;    /* signed small integer */
     u8 nleaf;
-    u8 bad;      /* layout could not be determined exactly */
+    u8 bad; /* layout could not be determined exactly */
     Leaf leaf[MAX_LEAF];
 } TI;
 
@@ -71,7 +75,10 @@ extern const char *const x86_fn_sig[];
 extern const u8 x86_fn_isblock[];
 extern const unsigned x86_nimports;
 extern const char *const x86_import_names[];
-typedef struct ImportSig { void *addr; const char *sig; } ImportSig;
+typedef struct ImportSig {
+    void *addr;
+    const char *sig;
+} ImportSig;
 extern const ImportSig x86_import_sigs[];
 extern const unsigned x86_nsecs;
 extern u8 *const x86_sec_ptr[];
