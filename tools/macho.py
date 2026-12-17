@@ -1,5 +1,6 @@
 """Minimal Mach-O x86_64 parser: segments, sections, symbols, function starts,
 dyld rebase/bind opcodes and indirect symbol tables."""
+
 import struct
 
 LC_SEGMENT_64 = 0x19
@@ -84,7 +85,7 @@ class MachO:
     def __init__(self, path):
         raw = open(path, "rb").read()
         off, size = slice_x86_64(raw)
-        self.data = d = raw[off:off + size]
+        self.data = d = raw[off : off + size]
         magic, cpu, sub, ftype, ncmds, sizeofcmds, flags, _ = struct.unpack_from("<IiiIIIII", d, 0)
         assert magic == 0xFEEDFACF and cpu == CPU_TYPE_X86_64
         self.segments, self.sections, self.dylibs = [], [], []
@@ -98,14 +99,18 @@ class MachO:
         for _ in range(ncmds):
             cmd, cmdsize = struct.unpack_from("<II", d, p)
             if cmd == LC_SEGMENT_64:
-                segname = d[p + 8:p + 24].rstrip(b"\0").decode()
-                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = struct.unpack_from("<QQQQiiII", d, p + 24)
+                segname = d[p + 8 : p + 24].rstrip(b"\0").decode()
+                vmaddr, vmsize, fileoff, filesize, maxprot, initprot, nsects, _ = struct.unpack_from(
+                    "<QQQQiiII", d, p + 24
+                )
                 seg = Segment(segname, vmaddr, vmsize, fileoff, filesize, maxprot, initprot)
                 q = p + 72
                 for _ in range(nsects):
-                    sn = d[q:q + 16].rstrip(b"\0").decode()
-                    gn = d[q + 16:q + 32].rstrip(b"\0").decode()
-                    addr, ssize, soff, align, reloff, nreloc, sflags, r1, r2, _ = struct.unpack_from("<QQIIIIIIII", d, q + 32)
+                    sn = d[q : q + 16].rstrip(b"\0").decode()
+                    gn = d[q + 16 : q + 32].rstrip(b"\0").decode()
+                    addr, ssize, soff, align, reloff, nreloc, sflags, r1, r2, _ = struct.unpack_from(
+                        "<QQIIIIIIII", d, q + 32
+                    )
                     s = Section(gn, sn, addr, ssize, soff, sflags, r1, r2)
                     s.align = align
                     seg.sections.append(s)
@@ -126,7 +131,7 @@ class MachO:
                 self.entryoff = struct.unpack_from("<Q", d, p + 8)[0]
             elif cmd in (LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB, LC_REEXPORT_DYLIB):
                 noff = struct.unpack_from("<I", d, p + 8)[0]
-                self.dylibs.append(d[p + noff:p + cmdsize].split(b"\0")[0].decode())
+                self.dylibs.append(d[p + noff : p + cmdsize].split(b"\0")[0].decode())
             p += cmdsize
         self.base = next(s.vmaddr for s in self.segments if s.name == "__TEXT")
         self._symbols = None
@@ -151,7 +156,7 @@ class MachO:
         o = self.addr_to_off(addr)
         if o is None:
             return b"\0" * n
-        return self.data[o:o + n]
+        return self.data[o : o + n]
 
     def u64(self, addr):
         return struct.unpack("<Q", self.read(addr, 8))[0]
@@ -175,7 +180,7 @@ class MachO:
             for i in range(self.nsyms):
                 strx, ntype, nsect, ndesc, nvalue = struct.unpack_from("<IBBHQ", d, self.symoff + i * 16)
                 e = d.index(b"\0", self.stroff + strx)
-                out.append((d[self.stroff + strx:e].decode("utf-8", "replace"), ntype, nsect, ndesc, nvalue))
+                out.append((d[self.stroff + strx : e].decode("utf-8", "replace"), ntype, nsect, ndesc, nvalue))
             self._symbols = out
         return self._symbols
 
