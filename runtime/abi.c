@@ -19,7 +19,8 @@ static void add_leaf(TI *t, u32 off, u32 size, char cls)
 
 static const char *skip_quals(const char *p)
 {
-    while (*p && strchr("rnNoORVA", *p)) p++;
+    while (*p && strchr("rnNoORVA", *p))
+        p++;
     return p;
 }
 
@@ -30,40 +31,83 @@ static const char *ptype(const char *p, TI *t, u32 off, u32 *size, u32 *align)
     char ch = *p++;
     *size = *align = 1;
     switch (ch) {
-    case 'c': case 'C': case 'B':
-        *size = *align = 1; add_leaf(t, off, 1, 'i'); t->sgn = ch == 'c'; break;
-    case 's': case 'S':
-        *size = *align = 2; add_leaf(t, off, 2, 'i'); t->sgn = ch == 's'; break;
-    case 'i': case 'I': case 'l': case 'L':
-        *size = *align = 4; add_leaf(t, off, 4, 'i'); t->sgn = ch == 'i' || ch == 'l'; break;
-    case 'q': case 'Q':
-        *size = *align = 8; add_leaf(t, off, 8, 'i'); break;
+    case 'c':
+    case 'C':
+    case 'B':
+        *size = *align = 1;
+        add_leaf(t, off, 1, 'i');
+        t->sgn = ch == 'c';
+        break;
+    case 's':
+    case 'S':
+        *size = *align = 2;
+        add_leaf(t, off, 2, 'i');
+        t->sgn = ch == 's';
+        break;
+    case 'i':
+    case 'I':
+    case 'l':
+    case 'L':
+        *size = *align = 4;
+        add_leaf(t, off, 4, 'i');
+        t->sgn = ch == 'i' || ch == 'l';
+        break;
+    case 'q':
+    case 'Q':
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'i');
+        break;
     case 'f':
-        *size = *align = 4; add_leaf(t, off, 4, 'f'); break;
+        *size = *align = 4;
+        add_leaf(t, off, 4, 'f');
+        break;
     case 'd':
-        *size = *align = 8; add_leaf(t, off, 8, 'd'); break;
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'd');
+        break;
     case 'D':
-        *size = *align = 8; add_leaf(t, off, 8, 'd'); t->bad = 2; break;
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'd');
+        t->bad = 2;
+        break;
     case 'v':
-        *size = 0; break;
-    case '*': case '#': case ':': case '?':
-        *size = *align = 8; add_leaf(t, off, 8, 'i'); break;
+        *size = 0;
+        break;
+    case '*':
+    case '#':
+    case ':':
+    case '?':
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'i');
+        break;
     case '@':
-        *size = *align = 8; add_leaf(t, off, 8, 'i');
-        if (*p == '?') p++;
-        else if (*p == '"') { const char *q = strchr(p + 1, '"'); p = q ? q + 1 : p + strlen(p); }
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'i');
+        if (*p == '?')
+            p++;
+        else if (*p == '"') {
+            const char *q = strchr(p + 1, '"');
+            p = q ? q + 1 : p + strlen(p);
+        }
         break;
     case '^': {
         TI scratch = {0};
         u32 s2, a2;
-        *size = *align = 8; add_leaf(t, off, 8, 'i');
-        if (*p == '?') p++;
-        else if (*p) p = ptype(p, &scratch, 0, &s2, &a2);
+        *size = *align = 8;
+        add_leaf(t, off, 8, 'i');
+        if (*p == '?')
+            p++;
+        else if (*p)
+            p = ptype(p, &scratch, 0, &s2, &a2);
         break;
     }
     case 'b':
-        while (*p >= '0' && *p <= '9') p++;
-        *size = *align = 4; add_leaf(t, off, 4, 'i'); t->bad = 1; break;
+        while (*p >= '0' && *p <= '9')
+            p++;
+        *size = *align = 4;
+        add_leaf(t, off, 4, 'i');
+        t->bad = 1;
+        break;
     case '[': {
         long n = strtol(p, (char **)&p, 10);
         u32 es = 0, ea = 1;
@@ -78,14 +122,20 @@ static const char *ptype(const char *p, TI *t, u32 off, u32 *size, u32 *align)
         *align = ea;
         break;
     }
-    case '{': case '(': {
+    case '{':
+    case '(': {
         char close = ch == '{' ? '}' : ')';
-        while (*p && *p != '=' && *p != close) p++;
+        while (*p && *p != '=' && *p != close)
+            p++;
         u32 cur = 0, maxa = 1, maxs = 0;
         if (*p == '=') {
             p++;
             while (*p && *p != close) {
-                if (*p == '"') { const char *q = strchr(p + 1, '"'); p = q ? q + 1 : p + strlen(p); continue; }
+                if (*p == '"') {
+                    const char *q = strchr(p + 1, '"');
+                    p = q ? q + 1 : p + strlen(p);
+                    continue;
+                }
                 u32 fs, fa;
                 u32 at = ch == '{' ? (cur + 0) : 0;
                 /* field alignment: parse into scratch first to learn alignment */
@@ -94,8 +144,10 @@ static const char *ptype(const char *p, TI *t, u32 off, u32 *size, u32 *align)
                 if (ch == '{') at = (cur + fa - 1) & ~(fa - 1);
                 p = ptype(p, t, off + at, &fs, &fa);
                 if (fa > maxa) maxa = fa;
-                if (ch == '{') cur = at + fs;
-                else if (fs > maxs) maxs = fs;
+                if (ch == '{')
+                    cur = at + fs;
+                else if (fs > maxs)
+                    maxs = fs;
             }
         } else {
             t->bad = 1; /* opaque */
@@ -125,12 +177,18 @@ const char *type_parse(const char *p, TI *t)
     p = ptype(p, t, 0, &sz, &al);
     t->size = sz;
     t->align = al;
-    if (ch == 'v') t->kind = 'v';
-    else if (ch == '{' || ch == '(' || ch == '[') t->kind = 's';
-    else if (ch == 'f') t->kind = 'f';
-    else if (ch == 'd') t->kind = 'd';
-    else if (ch == 'D') t->kind = 'D';
-    else t->kind = 'i';
+    if (ch == 'v')
+        t->kind = 'v';
+    else if (ch == '{' || ch == '(' || ch == '[')
+        t->kind = 's';
+    else if (ch == 'f')
+        t->kind = 'f';
+    else if (ch == 'd')
+        t->kind = 'd';
+    else if (ch == 'D')
+        t->kind = 'D';
+    else
+        t->kind = 'i';
     return p;
 }
 
@@ -144,7 +202,8 @@ int sig_parse(const char *enc, Sig *s)
         return 0;
     }
     p = type_parse(p, &s->ret);
-    while (*p == '-' || (*p >= '0' && *p <= '9')) p++;
+    while (*p == '-' || (*p >= '0' && *p <= '9'))
+        p++;
     while (*p) {
         if (*p == '.') {
             s->vstart = s->nargs;
@@ -153,7 +212,8 @@ int sig_parse(const char *enc, Sig *s)
         }
         if (s->nargs >= MAX_ARGS) return -1;
         p = type_parse(p, &s->args[s->nargs++]);
-        while (*p == '-' || (*p >= '0' && *p <= '9')) p++;
+        while (*p == '-' || (*p >= '0' && *p <= '9'))
+            p++;
     }
     if (s->vstart < 0) s->vstart = s->nargs;
     return 0;
@@ -165,9 +225,13 @@ void sig_add_arg(Sig *s, char kind)
     TI *t = &s->args[s->nargs++];
     memset(t, 0, sizeof *t);
     if (kind == 'd') {
-        t->kind = 'd'; t->size = t->align = 8; add_leaf(t, 0, 8, 'd');
+        t->kind = 'd';
+        t->size = t->align = 8;
+        add_leaf(t, 0, 8, 'd');
     } else {
-        t->kind = 'i'; t->size = t->align = 8; add_leaf(t, 0, 8, 'i');
+        t->kind = 'i';
+        t->size = t->align = 8;
+        add_leaf(t, 0, 8, 'i');
     }
 }
 
@@ -180,8 +244,14 @@ static int x86_classify(const TI *t, char cls[2])
 {
     if (t->kind == 'v' || t->size == 0) return -1;
     if (t->kind == 'D') return 0;
-    if (t->kind == 'i') { cls[0] = 'I'; return 1; }
-    if (t->kind == 'f' || t->kind == 'd') { cls[0] = 'S'; return 1; }
+    if (t->kind == 'i') {
+        cls[0] = 'I';
+        return 1;
+    }
+    if (t->kind == 'f' || t->kind == 'd') {
+        cls[0] = 'S';
+        return 1;
+    }
     if (t->size > 16) return 0;
     int n = (int)((t->size + 7) / 8);
     cls[0] = cls[1] = 0;
@@ -189,8 +259,10 @@ static int x86_classify(const TI *t, char cls[2])
         const Leaf *l = &t->leaf[i];
         int e = l->off / 8;
         if ((l->off % l->size) != 0 || (l->off + l->size - 1) / 8 != e) return 0;
-        if (l->cls == 'i') cls[e] = 'I';
-        else if (cls[e] != 'I') cls[e] = 'S';
+        if (l->cls == 'i')
+            cls[e] = 'I';
+        else if (cls[e] != 'I')
+            cls[e] = 'S';
     }
     for (int e = 0; e < n; e++)
         if (!cls[e]) cls[e] = 'S';
@@ -215,12 +287,15 @@ void x86_read_args(CPU *c, const Sig *s, int first_gpr, u64 stack, u8 (*vals)[VA
         int n = x86_classify(t, cls);
         if (n > 0) {
             int ni = 0, ns = 0;
-            for (int e = 0; e < n; e++) cls[e] == 'I' ? ni++ : ns++;
+            for (int e = 0; e < n; e++)
+                cls[e] == 'I' ? ni++ : ns++;
             if (gi + ni <= 6 && xi + ns <= 8) {
                 for (int e = 0; e < n; e++) {
                     u32 len = t->size - 8 * e < 8 ? t->size - 8 * e : 8;
-                    if (cls[e] == 'I') memcpy(v + 8 * e, &c->r[GPR[gi++]], len);
-                    else memcpy(v + 8 * e, &c->x[xi++], len);
+                    if (cls[e] == 'I')
+                        memcpy(v + 8 * e, &c->r[GPR[gi++]], len);
+                    else
+                        memcpy(v + 8 * e, &c->x[xi++], len);
                 }
                 continue;
             }
@@ -237,7 +312,10 @@ void x86_read_args(CPU *c, const Sig *s, int first_gpr, u64 stack, u8 (*vals)[VA
 u64 x86_write_args(CPU *c, const Sig *s, int first_gpr, u64 sp, u8 (*vals)[VAL_MAX])
 {
     int gi = first_gpr, xi = 0;
-    struct { int a; u32 off; } st[MAX_ARGS];
+    struct {
+        int a;
+        u32 off;
+    } st[MAX_ARGS];
     int nst = 0;
     u32 soff = 0;
     for (int a = 0; a < s->nargs; a++) {
@@ -247,19 +325,25 @@ u64 x86_write_args(CPU *c, const Sig *s, int first_gpr, u64 sp, u8 (*vals)[VAL_M
         if (n < 0) continue;
         if (n > 0) {
             int ni = 0, ns = 0;
-            for (int e = 0; e < n; e++) cls[e] == 'I' ? ni++ : ns++;
+            for (int e = 0; e < n; e++)
+                cls[e] == 'I' ? ni++ : ns++;
             if (gi + ni <= 6 && xi + ns <= 8) {
                 for (int e = 0; e < n; e++) {
                     u32 len = t->size - 8 * e < 8 ? t->size - 8 * e : 8;
                     u64 w = 0;
                     memcpy(&w, vals[a] + 8 * e, len);
                     if (t->kind == 'i' && t->sgn && t->size < 8) {
-                        if (t->size == 1) w = (u64)(s64)(s8)w;
-                        else if (t->size == 2) w = (u64)(s64)(s16)w;
-                        else w = (u64)(s64)(s32)w;
+                        if (t->size == 1)
+                            w = (u64)(s64)(s8)w;
+                        else if (t->size == 2)
+                            w = (u64)(s64)(s16)w;
+                        else
+                            w = (u64)(s64)(s32)w;
                     }
-                    if (cls[e] == 'I') c->r[GPR[gi++]] = w;
-                    else c->x[xi++] = (V){w, 0};
+                    if (cls[e] == 'I')
+                        c->r[GPR[gi++]] = w;
+                    else
+                        c->x[xi++] = (V){w, 0};
                 }
                 continue;
             }
@@ -300,8 +384,10 @@ void x86_write_ret(CPU *c, const TI *t, const u8 *val, u64 sret)
         if (t->kind == 'i' && t->size < 8) {
             if (t->sgn) w = t->size == 1 ? (u64)(s64)(s8)w : t->size == 2 ? (u64)(s64)(s16)w : (u64)(s64)(s32)w;
         }
-        if (cls[e] == 'I') c->r[RR[gi++]] = w;
-        else c->x[xi++] = (V){w, 0};
+        if (cls[e] == 'I')
+            c->r[RR[gi++]] = w;
+        else
+            c->x[xi++] = (V){w, 0};
     }
 }
 
@@ -318,8 +404,10 @@ void x86_read_ret(CPU *c, const TI *t, u8 *val, u64 sret)
     static const int RR[2] = {RAX, RDX};
     for (int e = 0; e < n; e++) {
         u32 len = t->size - 8 * e < 8 ? t->size - 8 * e : 8;
-        if (cls[e] == 'I') memcpy(val + 8 * e, &c->r[RR[gi++]], len);
-        else memcpy(val + 8 * e, &c->x[xi++], len);
+        if (cls[e] == 'I')
+            memcpy(val + 8 * e, &c->r[RR[gi++]], len);
+        else
+            memcpy(val + 8 * e, &c->x[xi++], len);
     }
 }
 
@@ -386,7 +474,8 @@ void a64_write_args(NC *nc, const Sig *s, u8 (*vals)[VAL_MAX], u8 *stackbuf, u8 
             continue;
         }
         if (t->kind == 'i') {
-            if (ngrn < 8) nc->x[ngrn++] = extend(t, v);
+            if (ngrn < 8)
+                nc->x[ngrn++] = extend(t, v);
             else {
                 u32 sz = t->size < 4 ? 4 : t->size;
                 nsaa = (nsaa + sz - 1) & ~(sz - 1);
@@ -423,7 +512,8 @@ void a64_write_args(NC *nc, const Sig *s, u8 (*vals)[VAL_MAX], u8 *stackbuf, u8 
         } else if (t->size > 16) {
             memcpy(spill + a * VAL_MAX, v, t->size);
             u64 p = (u64)(uintptr_t)(spill + a * VAL_MAX);
-            if (ngrn < 8) nc->x[ngrn++] = p;
+            if (ngrn < 8)
+                nc->x[ngrn++] = p;
             else {
                 nsaa = (nsaa + 7) & ~7u;
                 memcpy(stackbuf + nsaa, &p, 8);
@@ -465,7 +555,8 @@ void a64_read_args(const NC *nc, const Sig *s, u8 (*vals)[VAL_MAX])
         memset(v, 0, 16);
         if (t->kind == 'v') continue;
         if (t->kind == 'i') {
-            if (ngrn < 8) memcpy(v, &nc->x[ngrn++], t->size);
+            if (ngrn < 8)
+                memcpy(v, &nc->x[ngrn++], t->size);
             else {
                 u32 sz = t->size < 4 ? 4 : t->size;
                 nsaa = (nsaa + sz - 1) & ~(sz - 1);
@@ -474,7 +565,8 @@ void a64_read_args(const NC *nc, const Sig *s, u8 (*vals)[VAL_MAX])
             }
         } else if (t->kind == 'f' || t->kind == 'd' || t->kind == 'D') {
             u32 sz = t->kind == 'f' ? 4 : 8;
-            if (nsrn < 8) memcpy(v, &nc->v[nsrn++], sz);
+            if (nsrn < 8)
+                memcpy(v, &nc->v[nsrn++], sz);
             else {
                 nsaa = (nsaa + sz - 1) & ~(sz - 1);
                 memcpy(v, stk + nsaa, sz);
@@ -483,7 +575,8 @@ void a64_read_args(const NC *nc, const Sig *s, u8 (*vals)[VAL_MAX])
         } else if ((h = a64_hfa(t, &k))) {
             u32 es = k == 'f' ? 4 : 8;
             if (nsrn + h <= 8) {
-                for (int i = 0; i < h; i++) memcpy(v + i * es, &nc->v[nsrn++], es);
+                for (int i = 0; i < h; i++)
+                    memcpy(v + i * es, &nc->v[nsrn++], es);
             } else {
                 nsrn = 8;
                 u32 al = t->align < 8 ? 8 : t->align;
@@ -493,7 +586,8 @@ void a64_read_args(const NC *nc, const Sig *s, u8 (*vals)[VAL_MAX])
             }
         } else if (t->size > 16) {
             u64 p;
-            if (ngrn < 8) p = nc->x[ngrn++];
+            if (ngrn < 8)
+                p = nc->x[ngrn++];
             else {
                 nsaa = (nsaa + 7) & ~7u;
                 memcpy(&p, stk + nsaa, 8);
@@ -524,12 +618,16 @@ void a64_read_ret(const NC *nc, const TI *t, u8 *val)
     char k;
     int h;
     if (t->kind == 'v') return;
-    if (t->kind == 'i') memcpy(val, &nc->x[0], t->size);
-    else if (t->kind == 'f') memcpy(val, &nc->v[0], 4);
-    else if (t->kind == 'd' || t->kind == 'D') memcpy(val, &nc->v[0], 8);
+    if (t->kind == 'i')
+        memcpy(val, &nc->x[0], t->size);
+    else if (t->kind == 'f')
+        memcpy(val, &nc->v[0], 4);
+    else if (t->kind == 'd' || t->kind == 'D')
+        memcpy(val, &nc->v[0], 8);
     else if ((h = a64_hfa(t, &k))) {
         u32 es = k == 'f' ? 4 : 8;
-        for (int i = 0; i < h; i++) memcpy(val + i * es, &nc->v[i], es);
+        for (int i = 0; i < h; i++)
+            memcpy(val + i * es, &nc->v[i], es);
     } else if (t->size > 16) {
         memcpy(val, (void *)(uintptr_t)nc->x[8], t->size < VAL_MAX ? t->size : VAL_MAX);
     } else {
@@ -543,12 +641,23 @@ void a64_write_ret(NC *nc, const TI *t, const u8 *val)
     char k;
     int h;
     if (t->kind == 'v') return;
-    if (t->kind == 'i') nc->x[0] = extend(t, val);
-    else if (t->kind == 'f') { u64 w = 0; memcpy(&w, val, 4); nc->v[0] = (V){w, 0}; }
-    else if (t->kind == 'd' || t->kind == 'D') { u64 w = 0; memcpy(&w, val, 8); nc->v[0] = (V){w, 0}; }
-    else if ((h = a64_hfa(t, &k))) {
+    if (t->kind == 'i')
+        nc->x[0] = extend(t, val);
+    else if (t->kind == 'f') {
+        u64 w = 0;
+        memcpy(&w, val, 4);
+        nc->v[0] = (V){w, 0};
+    } else if (t->kind == 'd' || t->kind == 'D') {
+        u64 w = 0;
+        memcpy(&w, val, 8);
+        nc->v[0] = (V){w, 0};
+    } else if ((h = a64_hfa(t, &k))) {
         u32 es = k == 'f' ? 4 : 8;
-        for (int i = 0; i < h; i++) { u64 w = 0; memcpy(&w, val + i * es, es); nc->v[i] = (V){w, 0}; }
+        for (int i = 0; i < h; i++) {
+            u64 w = 0;
+            memcpy(&w, val + i * es, es);
+            nc->v[i] = (V){w, 0};
+        }
     } else if (t->size > 16) {
         memcpy((void *)(uintptr_t)nc->x[8], val, t->size);
     } else {

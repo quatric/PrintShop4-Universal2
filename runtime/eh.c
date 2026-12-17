@@ -9,18 +9,18 @@
 #include <string.h>
 
 /* Offsets from the _Unwind_Exception header (it sits 32 bytes before the object). */
-#define UE_FROM_OBJ(o) ((u8 *)(o) - 32)
-#define H_REFCOUNT(ue) (*(u64 *)((ue) - 88))
-#define H_TYPE(ue) (*(const u8 **)((ue) - 80))
-#define H_DTOR(ue) (*(void **)((ue) - 72))
+#define UE_FROM_OBJ(o)   ((u8 *)(o) - 32)
+#define H_REFCOUNT(ue)   (*(u64 *)((ue) - 88))
+#define H_TYPE(ue)       (*(const u8 **)((ue) - 80))
+#define H_DTOR(ue)       (*(void **)((ue) - 72))
 #define H_UNEXPECTED(ue) (*(void **)((ue) - 64))
-#define H_TERMINATE(ue) (*(void **)((ue) - 56))
-#define H_HANDLERS(ue) (*(int *)((ue) - 40))
-#define H_SWITCH(ue) (*(int *)((ue) - 36))
-#define H_ADJUSTED(ue) (*(void **)((ue) - 8))
-#define UE_CLASS(ue) (*(u64 *)(ue))
-#define UE_CLEANUP(ue) (*(void **)((ue) + 8))
-#define CXX_CLASS 0x434C4E47432B2B00ull
+#define H_TERMINATE(ue)  (*(void **)((ue) - 56))
+#define H_HANDLERS(ue)   (*(int *)((ue) - 40))
+#define H_SWITCH(ue)     (*(int *)((ue) - 36))
+#define H_ADJUSTED(ue)   (*(void **)((ue) - 8))
+#define UE_CLASS(ue)     (*(u64 *)(ue))
+#define UE_CLEANUP(ue)   (*(void **)((ue) + 8))
+#define CXX_CLASS        0x434C4E47432B2B00ull
 
 extern char ZTV_class[] __asm("__ZTVN10__cxxabiv117__class_type_infoE");
 extern char ZTV_si[] __asm("__ZTVN10__cxxabiv120__si_class_type_infoE");
@@ -42,7 +42,10 @@ static int ti_equal(const u8 *a, const u8 *b)
     return a == b || strcmp(ti_name(a), ti_name(b)) == 0;
 }
 
-static const u8 *ti_vptr(const u8 *ti) { return *(const u8 *const *)ti; }
+static const u8 *ti_vptr(const u8 *ti)
+{
+    return *(const u8 *const *)ti;
+}
 
 /* Find catch type `want` among the public bases of `have` for object *obj (adjusting it). */
 static int find_base(const u8 *have, const u8 *want, void **obj)
@@ -81,12 +84,21 @@ static int can_catch(const u8 *ct, const u8 *tt, void **adj)
     if (ti_vptr(ct) == (const u8 *)ZTV_ptr + 16 && ti_vptr(tt) == (const u8 *)ZTV_ptr + 16) {
         const u8 *cp = *(const u8 *const *)(ct + 24), *tp = *(const u8 *const *)(tt + 24);
         void *p = *(void **)*adj;
-        if (!strcmp(ti_name(cp), "v")) { *adj = p; return 1; }
-        if (find_base(tp, cp, &p)) { *adj = p; return 1; }
+        if (!strcmp(ti_name(cp), "v")) {
+            *adj = p;
+            return 1;
+        }
+        if (find_base(tp, cp, &p)) {
+            *adj = p;
+            return 1;
+        }
         return 0;
     }
     void *o = *adj;
-    if (find_base(tt, ct, &o)) { *adj = o; return 1; }
+    if (find_base(tt, ct, &o)) {
+        *adj = o;
+        return 1;
+    }
     return 0;
 }
 
@@ -137,7 +149,10 @@ static void __attribute__((noreturn)) dispatch(CPU *c, XF *from, u8 *ue)
     for (x = from; x; x = x->next) {
         int r = frame_action(x, ue, 1, NULL);
         if (r == -2) break;
-        if (r > 0) { found = 1; break; }
+        if (r > 0) {
+            found = 1;
+            break;
+        }
     }
     if (!found) uncaught(ue);
     for (x = from; x; x = x->next) {
@@ -168,14 +183,20 @@ void x86_eh_throw(CPU *c, void *obj, const u8 *tinfo, void *dtor)
     H_UNEXPECTED(ue) = std_get_unexpected();
     H_TERMINATE(ue) = std_get_terminate();
     UE_CLASS(ue) = CXX_CLASS;
-    struct { void *caught; unsigned uncaught; } *g = __cxa_get_globals();
+    struct {
+        void *caught;
+        unsigned uncaught;
+    } *g = __cxa_get_globals();
     g->uncaught++;
     dispatch(c, c->eh, ue);
 }
 
 void x86_eh_rethrow(CPU *c)
 {
-    struct { u8 *caught; unsigned uncaught; } *g = __cxa_get_globals();
+    struct {
+        u8 *caught;
+        unsigned uncaught;
+    } *g = __cxa_get_globals();
     if (!g->caught) std_terminate();
     u8 *ue = g->caught + 96;
     if (H_HANDLERS(ue) > 0) H_HANDLERS(ue) = -H_HANDLERS(ue);
